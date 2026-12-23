@@ -1,132 +1,56 @@
 'use strict';
 /*
-  Test: a pilot refund is never queued twice.
-  Run:  node --test
-  The Pi Platform is replaced by a small fake (no network, no real Pi).
-  axios is always faked. express/cors are faked ONLY if they are not installed,
-  so the same test also runs on a machine that has the real packages.
+  A pilot refund is never queued twice (Testnet: the only network that has automatic refunds).
+  Pi Platform is a fake: no network, no real Pi.
 */
 const test = require('node:test');
 const assert = require('node:assert');
-const Module = require('module');
-const path = require('path');
+const { loadServer } = require('../testlib/pi-fake');
 
-process.env.PI_API_KEY = 'test-key-not-real';
-process.env.PILOT_AUTO_REFUND = 'true';
-process.env.NETWORK = 'mainnet';
-delete process.env.DATABASE_URL;
-
-/* ---- fake Pi Platform ---- */
-const piPayments = new Map();
-const piCalls = [];
-
-function fakeAxios() {
-  const respond = (url, method, body) => {
-    piCalls.push({ method, url, body });
-    const m = url.match(/\/payments\/([^/]+)(\/(approve|complete|cancel))?$/);
-    if (!m) return Promise.reject(Object.assign(new Error('unexpected ' + url), { response: { status: 404 } }));
-    const p = piPayments.get(decodeURIComponent(m[1]));
-    if (!p) return Promise.reject(Object.assign(new Error('not found'), { response: { status: 404 } }));
-    if (m[3] === 'approve') p.status.developer_approved = true;
-    if (m[3] === 'complete') p.status.developer_completed = true;
-    return Promise.resolve({ data: JSON.parse(JSON.stringify(p)) });
-  };
-  return {
-    get: url => respond(url, 'GET'),
-    post: (url, body) => respond(url, 'POST', body)
-  };
-}
-
-function stubApp() {
-  const app = () => {};
-  ['use', 'get', 'post', 'options', 'set', 'disable', 'listen'].forEach(k => { app[k] = () => app; });
-  const express = () => app;
-  express.json = () => (req, res, next) => next && next();
-  express.static = () => (req, res, next) => next && next();
-  return express;
-}
-
-const realLoad = Module._load;
-Module._load = function (request, parent, isMain) {
-  if (request === 'axios') return fakeAxios();
-  if (request === 'express' || request === 'cors') {
-    try { return realLoad.apply(this, arguments); } catch (e) {
-      return request === 'express' ? stubApp() : () => (req, res, next) => next && next();
-    }
-  }
-  return realLoad.apply(this, arguments);
-};
-
-const server = require(path.join(__dirname, '..', process.env.SERVER_FILE || 'server.js'));
-const { finishPayment, paymentRecords, payoutRecords, projectCatalog } = server;
-
+const t = loadServer({ network: 'testnet', pilot: true });
+const { finishPayment, paymentRecords, payoutRecords, projectCatalog } = t.server;
 const USER = { uid: 'uid-1', username: 'tester' };
-let counter = 0;
-
-function newPiPayment({ completed }) {
-  const id = 'pay_' + (++counter);
-  piPayments.set(id, {
-    identifier: id,
-    user_uid: USER.uid,
-    amount: 5,
-    memo: 'test',
-    metadata: { projectId: 'a1' },
-    created_at: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
-    status: {
-      developer_approved: true,
-      transaction_verified: true,
-      developer_completed: completed,
-      cancelled: false,
-      user_cancelled: false
-    },
-    transaction: { txid: 'tx_' + id, verified: true }
-  });
-  return id;
-}
-
-const refundsFor = id =>
-  Array.from(payoutRecords.values()).filter(r => r.kind === 'pilot-refund' && r.relatedPaymentId === id);
 
 test('normal flow: exactly one refund is queued, and calling complete twice does not add a second', async () => {
-  const id = newPiPayment({ completed: false });
-  const r1 = await finishPayment(id, 'tx_' + id, USER, 'a1');
+  const id = t.addPayment({ uid: USER.uid, approved: true, verified: true, txid: 'tx1' });
+  const r1 = await finishPayment(id, 'tx1', USER, 'a1');
   assert.strictEqual(r1.record.pilot, true);
-  assert.strictEqual(refundsFor(id).length, 1);
+  assert.strictEqual(t.pilotRefunds(id).length, 1);
 
-  const r2 = await finishPayment(id, 'tx_' + id, USER, 'a1');
+  const r2 = await finishPayment(id, 'tx1', USER, 'a1');
   assert.strictEqual(r2.duplicate, true);
-  assert.strictEqual(refundsFor(id).length, 1);
+  assert.strictEqual(t.pilotRefunds(id).length, 1);
 });
 
 test('after a restart (records lost) a payment already developer_completed gets NO second refund', async () => {
-  const id = newPiPayment({ completed: false });
-  await finishPayment(id, 'tx_' + id, USER, 'a1');
-  assert.strictEqual(refundsFor(id).length, 1);
+  const id = t.addPayment({ uid: USER.uid, approved: true, verified: true, txid: 'tx2' });
+  await finishPayment(id, 'tx2', USER, 'a1');
+  assert.strictEqual(t.pilotRefunds(id).length, 1);
 
   /* simulate a restart without a database: memory is empty, Pi still shows developer_completed */
   paymentRecords.clear();
   payoutRecords.clear();
-  assert.strictEqual(piPayments.get(id).status.developer_completed, true);
+  assert.strictEqual(t.piPayments.get(id).status.developer_completed, true);
 
   const raisedBefore = projectCatalog.get('a1').raised;
-  const completeCallsBefore = piCalls.filter(c => c.url.endsWith('/complete')).length;
+  const completeCallsBefore = t.piCalls.filter(c => c.url.endsWith('/complete')).length;
 
-  const r = await finishPayment(id, 'tx_' + id, USER, 'a1');
+  const r = await finishPayment(id, 'tx2', USER, 'a1');
 
-  assert.strictEqual(refundsFor(id).length, 0, 'no second refund may be queued');
+  assert.strictEqual(t.pilotRefunds(id).length, 0, 'no second refund may be queued');
   assert.strictEqual(r.record.refundSkipped, 'already_developer_completed');
   assert.strictEqual(r.record.pilot, true, 'pilot payments are never counted as real funding');
   assert.strictEqual(projectCatalog.get('a1').raised, raisedBefore, 'raised must not change');
   assert.strictEqual(
-    piCalls.filter(c => c.url.endsWith('/complete')).length,
+    t.piCalls.filter(c => c.url.endsWith('/complete')).length,
     completeCallsBefore,
     'we must not call /complete again on Pi'
   );
 });
 
 test('the recovery route (incomplete) also never queues a refund for an already completed payment', async () => {
-  const id = newPiPayment({ completed: true });
+  const id = t.addPayment({ uid: USER.uid, approved: true, verified: true, completed: true, txid: 'tx3' });
   const r = await finishPayment(id, '', USER, '', { allowCancel: true });
   assert.ok(r.record, 'payment is recorded');
-  assert.strictEqual(refundsFor(id).length, 0);
+  assert.strictEqual(t.pilotRefunds(id).length, 0);
 });
