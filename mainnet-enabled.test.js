@@ -4,7 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { loadServer } = require('../testlib/pi-fake');
 
-const t = loadServer({ network: 'mainnet', pilot: true, contributions: true });
+const t = loadServer({ network: 'mainnet', pilot: true, contributions: true, database: true });
+test.before(() => t.ready());
 
 test('with MAINNET_CONTRIBUTIONS_ENABLED=true the payment is approved, and refunds stay off', async () => {
   const cfg = await t.call('GET', '/api/config');
