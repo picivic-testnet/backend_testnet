@@ -5,7 +5,8 @@ const assert = require('node:assert');
 const { loadServer } = require('../testlib/pi-fake');
 
 /* PILOT_AUTO_REFUND=true is set ON PURPOSE: on Mainnet it must be ignored. */
-const t = loadServer({ network: 'mainnet', pilot: true, contributions: false });
+const t = loadServer({ network: 'mainnet', pilot: true, contributions: false, database: true });
+test.before(() => t.ready());
 
 test('config and health report paused contributions and no automatic refund', async () => {
   const cfg = await t.call('GET', '/api/config');
