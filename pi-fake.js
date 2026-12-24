@@ -11,12 +11,14 @@ const Module = require('module');
 const path = require('path');
 
 function loadServer(opts) {
-  const o = Object.assign({ network: 'mainnet', pilot: false, contributions: false }, opts || {});
+  const o = Object.assign({ network: 'mainnet', pilot: false, contributions: false, database: false, dbRows: [], catalog: null, publicDir: null }, opts || {});
 
   process.env.PI_API_KEY = 'test-key-not-real';
   process.env.NETWORK = o.network;
-  delete process.env.DATABASE_URL;
+  if (o.database) process.env.DATABASE_URL = 'postgres://user:pw@localhost/fakedb'; else delete process.env.DATABASE_URL;
   delete process.env.PI_WALLET_SEED;
+  if (o.catalog) process.env.PROJECT_CATALOG_JSON = JSON.stringify(o.catalog); else delete process.env.PROJECT_CATALOG_JSON;
+  if (o.publicDir) process.env.PUBLIC_DIR = o.publicDir; else delete process.env.PUBLIC_DIR;
   if (o.pilot) process.env.PILOT_AUTO_REFUND = 'true'; else delete process.env.PILOT_AUTO_REFUND;
   if (o.contributions) process.env.MAINNET_CONTRIBUTIONS_ENABLED = 'true';
   else delete process.env.MAINNET_CONTRIBUTIONS_ENABLED;
@@ -25,6 +27,21 @@ function loadServer(opts) {
   const piCalls = [];
   const routes = new Map();
   let counter = 0;
+  /* Fake PostgreSQL: rows to load at startup, every write recorded, writes can be made to fail. */
+  const db = { rows: o.dbRows.slice(), writes: [], failWrites: false, queries: 0 };
+  class FakePool {
+    on() {}
+    async query(sql, params) {
+      db.queries++;
+      if (/INSERT INTO picivic_records/.test(sql)) {
+        if (db.failWrites) throw new Error('simulated database failure');
+        db.writes.push({ kind: params[1], id: params[2], data: JSON.parse(params[3]) });
+        return { rows: [] };
+      }
+      if (/FROM picivic_records/.test(sql)) return { rows: db.rows };
+      return { rows: [] };
+    }
+  }
 
   const fakeAxios = {
     get(url, config) {
@@ -73,6 +90,7 @@ function loadServer(opts) {
     if (request === 'axios') return fakeAxios;
     if (request === 'express') return expressStub;
     if (request === 'cors') return () => () => {};
+    if (request === 'pg') return { Pool: FakePool };
     return realLoad.apply(this, arguments);
   };
 
@@ -109,11 +127,17 @@ function loadServer(opts) {
       get: h => headers[String(h).toLowerCase()],
       body: (opts && opts.body) || {},
       ip: '10.0.0.1',
-      path: route,
+      path: (opts && opts.path) || route,
       method
     };
     const res = {
-      statusCode: 200, body: undefined, headers: {},
+      statusCode: 200, body: undefined, headers: {}, headersSent: false, sentFile: null,
+      sendFile(p, optsOrCb, maybeCb) {
+        const cb = typeof optsOrCb === 'function' ? optsOrCb : maybeCb;
+        this.sentFile = p;
+        try { this.body = require('fs').readFileSync(p, 'utf8'); this.statusCode = 200; this.headersSent = true; }
+        catch (e) { if (cb) cb(e); }
+      },
       set(k, v) { this.headers[k] = v; return this; },
       status(c) { this.statusCode = c; return this; },
       json(b) { this.body = b; return this; }
@@ -126,7 +150,10 @@ function loadServer(opts) {
     Array.from(server.payoutRecords.values())
       .filter(r => r.kind === 'pilot-refund' && (!id || r.relatedPaymentId === id));
 
-  return { server, piPayments, piCalls, routes, addPayment, call, pilotRefunds };
+  /* Starts the (fake) database like the real server does at boot. */
+  const ready = () => server.startPersistence();
+
+  return { server, piPayments, piCalls, routes, addPayment, call, pilotRefunds, db, ready };
 }
 
 module.exports = { loadServer };
