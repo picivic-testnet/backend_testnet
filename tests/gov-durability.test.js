@@ -39,6 +39,17 @@ t.server.testHooks.runPayout = async record => {
 };
 let orgId;
 async function fundedTransfer(title) {
+  if (!orgId) {
+    orgId = (await admin({ action: 'create_org', name: 'Durability Ministry', country: 'Rwanda' })).body.org.id;
+    await admin({ action: 'add_member', orgId, username: 'user_g1', role: 'staff' });
+    await admin({ action: 'add_member', orgId, username: 'user_g2', role: 'admin' });
+    await admin({ action: 'record_agreement', orgId, agreementRef: 'A1', signedOn: '2027-01-01' });
+  }
+  if (!t.server.govOrgs.get(orgId)?.receiver || t.server.govOrgs.get(orgId).receiver.status !== 'approved') {
+    await post('/api/gov/receiver', 'g2', { username: 'user_r1' });
+    await post('/api/gov/me', 'r1', {});
+    await admin({ action: 'approve_receiver', orgId });
+  }
   const id = (await post('/api/gov/project', 'g1', { title, target: 100, minStake: 10, maxCap: 25 })).body.project.id;
   await post('/api/gov/project/submit', 'g2', { id });
   await admin({ action: 'approve_project', projectId: id });

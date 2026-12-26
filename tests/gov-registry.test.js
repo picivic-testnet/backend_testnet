@@ -107,13 +107,11 @@ test('spending: validated; platform admin verifies; a verified row is frozen', a
   assert.strictEqual((await post('/api/gov/spending', 'g1', { projectId, id: spendingId, date: '2027-03-01', amount: 1, purpose: 'changed' })).statusCode, 409);
 });
 
-test('approved project: money terms are frozen, wording can change', async () => {
+test('approved project: money terms and wording are immutable', async () => {
   const body = { id: projectId, title: 'Village well v2', target: 5000, minStake: 1, maxCap: 1000 };
   assert.strictEqual((await post('/api/gov/project', 'g1', body)).statusCode, 403, 'staff cannot reword an approved project');
   const r = await post('/api/gov/project', 'g2', body);
-  assert.strictEqual(r.statusCode, 200);
-  assert.strictEqual(r.body.project.title, 'Village well v2');
-  assert.strictEqual(r.body.project.target, 1000);
+  assert.strictEqual(r.statusCode, 403);
 });
 
 test('another organisation cannot touch this project', async () => {
