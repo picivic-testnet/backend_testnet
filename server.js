@@ -16,34 +16,28 @@ const PI_API_KEY = process.env.PI_API_KEY;
     NETWORK=testnet              -> use the Testnet app's PI_API_KEY and Testnet wallet seed
   Run Mainnet and Testnet as TWO separate Render services; never mix keys or seeds.
 */
-const NETWORK =
-  String(process.env.NETWORK || 'mainnet').trim().toLowerCase() === 'testnet'
-    ? 'testnet'
-    : 'mainnet';
+const RAW_NETWORK = String(process.env.NETWORK || '').trim();
+if (!['mainnet', 'testnet'].includes(RAW_NETWORK.toLowerCase())) {
+  throw new Error(
+    'FATAL: NETWORK must be explicitly set to MAINNET or TESTNET. ' +
+    'Missing or invalid NETWORK is unsafe.'
+  );
+}
+const NETWORK = RAW_NETWORK.toLowerCase();
 
 const BASE_ALLOWED_ORIGINS = NETWORK === 'testnet'
-  ? ['https://picivic-testnet.github.io']
+  ? [
+      'https://picivic-testnet.github.io',
+      'https://appciviclegacy1588.pinet.com',
+      'https://picivic-testnet-backend.onrender.com'
+    ]
   : [
       'https://appciviclegacy0989.pinet.com',
-      'https://apppiciviclegacy0989.pinet.com',
-      'https://apppiciviclegacy0618.pinet.com',
       'https://dusengimana.github.io',
       'https://dusengimana-github-io.onrender.com'
     ];
 
-/*
-  Extra origins can be added WITHOUT editing code: set the ALLOWED_ORIGINS
-  environment variable on Render to a comma-separated list of https origins.
-  The built-in origins above are always kept, so the live app cannot be locked out.
-*/
-const EXTRA_ORIGINS = String(process.env.ALLOWED_ORIGINS || '')
-  .split(',')
-  .map(origin => origin.trim().replace(/\/+$/, ''))
-  .filter(origin => /^https:\/\/[^\s/]+$/.test(origin));
-
-const ALLOWED_ORIGINS = Array.from(
-  new Set(BASE_ALLOWED_ORIGINS.concat(EXTRA_ORIGINS))
-);
+const ALLOWED_ORIGINS = Array.from(new Set(BASE_ALLOWED_ORIGINS));
 
 const MAX_BODY_BYTES = '64kb';
 const API_TIMEOUT_MS = 15000;
@@ -1125,6 +1119,7 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'online',
     service: 'Civic Legacy Pi Payment API',
+    environment: NETWORK.toUpperCase(),
     financialOperationsEnabled:
       Boolean(PI_API_KEY),
     paymentApiKeyConfigured:

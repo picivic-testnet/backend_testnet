@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy &amp; Terms of Service | Civic Legacy</title>
+  <style>
+    :root { --bg:#080512; --paper:#fbf8f1; --ink:#1b1530; --gold:#f59e0b; --purple:#2e1065; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:#fff; font-family: Georgia, 'Times New Roman', serif; line-height:1.7; }
+    header { background:#140d29; border-bottom:1px solid rgba(167,139,250,.3); padding:14px 18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    header strong { font-family: 'Segoe UI', Arial, sans-serif; color:#fbbf24; }
+    a.btn { font-family:'Segoe UI',Arial,sans-serif; background:linear-gradient(135deg,#f59e0b,#d97706); color:#080512; font-weight:800; font-size:13px; padding:9px 15px; border-radius:10px; text-decoration:none; }
+    main { max-width: 860px; margin: 22px auto; padding: 0 14px 40px; }
+    article { background:var(--paper); color:var(--ink); border-top:6px solid var(--gold); border-radius:6px; padding:36px 40px; box-shadow:0 18px 50px rgba(0,0,0,.55); margin-bottom:26px; }
+    h1 { color:var(--purple); font-size:28px; line-height:1.25; margin:0 0 6px; }
+    h2 { color:var(--purple); font-size:21px; margin:28px 0 8px; padding-bottom:5px; border-bottom:2px solid #f0d28a; }
+    h3 { color:#4c1d95; font-size:17px; margin:18px 0 6px; }
+    p, li { font-size:15.5px; } li { margin-bottom:6px; }
+    .meta { color:#6b6280; font-size:13px; }
+    .note { background:#fff4d6; border-left:4px solid #f59e0b; padding:10px 14px; border-radius:0 6px 6px 0; margin:14px 0; }
+    nav.toc a { color:#5b21b6; }
+    footer { text-align:center; font-family:'Segoe UI',Arial,sans-serif; font-size:12px; color:#c4b5fd; padding:20px; }
+    @media (max-width:640px) { article { padding:22px 16px; } h1 { font-size:23px; } }
+  </style>
+</head>
+<body>
+<header>
+  <strong>Civic Legacy</strong>
+  <a class="btn" href="index.html">&larr; Back to the app</a>
+</header>
+<main>
+
+<article id="privacy">
+  <h1>Privacy Policy</h1>
+  <p class="meta">Civic Legacy — Citizen Inclusion to Finance &amp; Generational Wealth • Operator: Ismaël Dusengimana (@duseismael on Pi Network) • Last updated: 25 December 2026</p>
+  <nav class="toc"><p><a href="#privacy">Privacy Policy</a> • <a href="#terms">Terms of Service</a></p></nav>
+
+  <h2>1. Who we are and what this covers</h2>
+  <p>Civic Legacy is a Pi Network application that lets Pioneers explore public infrastructure budgets, vote on budget lines, contribute Pi to projects, check in to daily civic broadcasts and register household beneficiaries. This policy explains what information the application handles and why. It covers the web application, its payment server and the Project Documents Library.</p>
+
+  <h2>2. Pi authentication and identity information</h2>
+  <ul>
+    <li>When you tap <strong>Connect to Pi Wallet</strong>, Pi Browser first asks you to approve the scope <em>username</em>. The scope <em>payments</em> is requested only when you contribute, and the scope <em>wallet_address</em> only if you tap <strong>Allow payouts to my wallet</strong> to receive a payment from the app. This applies to the official Mainnet application and to the separate Pi Testnet test application.</li>
+    <li>Pi gives the application an access token. The application sends this token to our payment server over HTTPS, and the server asks the Pi Platform to confirm who you are. The server uses your Pi <strong>user ID (uid)</strong> and <strong>username</strong> to link your actions to your account.</li>
+    <li>The access token is kept in the page's memory only. It is not saved in localStorage, sessionStorage or cookies, and it is discarded when you log out or close the page.</li>
+    <li>We do not receive your Pi password, wallet passphrase or private keys. Pi authentication on its own does not prove that you are legally KYC-verified, and we do not claim it does.</li>
+  </ul>
+
+  <h2>3. Information collected by the application</h2>
+  <ul>
+    <li><strong>Pioneer identity:</strong> uid and username, as above.</li>
+    <li><strong>Activity records:</strong> your votes on budget lines, daily check-ins, projects you contribute to and the amounts, and entries shown in your ledger. The payment server also keeps an <strong>activity log</strong> of the time of your first and later sign-ins, completed contributions and payouts sent to you, so the operator can confirm that the system is working.</li>
+    <li><strong>Family records (research demo, Testnet and Demo only):</strong> a name, a relationship (spouse, daughter, son, next of kin) and a share percentage you type. No skills, qualifications, ID numbers or payment accounts are collected. This feature is hidden on Mainnet.</li>
+    <li><strong>Approximate country:</strong> used only to pick which country's projects are shown first. It is derived from the account data available, the device time zone and the device language.</li>
+    <li><strong>Technical data:</strong> standard request information (such as IP address and timestamps) is processed by our hosting providers when the app and payment server are used.</li>
+  </ul>
+
+  <h2>4. Payment information and transaction identifiers</h2>
+  <p>Payments are made inside Pi Browser with your Pi Wallet. We never see your wallet credentials. For each Mainnet payment the payment server handles the <strong>payment ID, project ID, amount, your Pi uid, and the blockchain transaction ID (txid)</strong>, and checks them with the Pi Platform before the payment is approved and completed. Pi transactions are recorded on the Pi blockchain, which is public and outside our control.</p>
+
+  <h2>5. Project, investment and beneficiary records</h2>
+  <p>In the current version, your portfolio view, votes, check-ins and family-record entries are stored <strong>in your own browser (localStorage)</strong> on the device you use. They are not uploaded to our server by the application. Clearing your browser data, or using another device, will remove or hide them. In Web Demo Mode all such data is simulated.</p>
+
+  <h2>6. Data storage and retention</h2>
+  <ul>
+    <li><strong>On your device:</strong> kept until you clear your browser storage.</li>
+    <li><strong>Payment server:</strong> your Pi user ID and username, payment records (payment ID, project, amount, transaction ID), payouts sent to you and the activity log are held by the server. When the operator has connected a <strong>PostgreSQL database</strong> to the server, these records are saved there so they survive restarts; without a database they are held in the server's memory and are cleared when the server restarts. Records are kept separately for Mainnet and Testnet. Server logs may contain payment IDs, project IDs, amounts and transaction IDs and are kept according to the hosting provider's log retention.</li>
+    <li><strong>Database provider:</strong> a managed PostgreSQL service chosen by the operator may store these records on its servers.</li>
+    <li><strong>Pi blockchain:</strong> transaction records cannot be deleted by us.</li>
+  </ul>
+
+  <h2>7. Security practices</h2>
+  <ul>
+    <li>All traffic uses HTTPS. The payment server accepts requests only from the official application origins.</li>
+    <li>The server verifies every Pioneer's identity with the Pi Platform, re-reads each payment from the Pi Platform, and checks the amount against its own project catalog before approving or completing it. Browser-supplied amounts are never trusted.</li>
+    <li>Pi access tokens are never stored on disk. User-entered text is escaped before being displayed.</li>
+    <li>No online service can be guaranteed to be perfectly secure. Please keep your Pi account protected.</li>
+  </ul>
+
+  <h2>8. Third-party services</h2>
+  <ul>
+    <li><strong>Pi Network</strong> (Pi Browser, Pi SDK, Pi Platform API) — authentication and payments. Its own privacy policy applies to its services.</li>
+    <li><strong>Render</strong> — hosts the payment server.</li>
+    <li><strong>GitHub Pages</strong> — hosts the web application files.</li>
+  </ul>
+  <p>We do not sell personal information and do not run third-party advertising trackers in the application.</p>
+
+  <h2>9. Your rights and how to contact us</h2>
+  <p>Depending on where you live, you may have the right to ask what data we hold about you, to correct it, or to ask us to delete data we control (for example payment-server logs we can access). Data kept only in your browser can be removed by you at any time by clearing the site data. Blockchain records cannot be removed. To make a request, contact the operator, Ismaël Dusengimana, through the Pi Network app (username <strong>@duseismael</strong>), and include your Pi username so we can find the relevant records.</p>
+
+  <h2>9A. Statements and records</h2>
+  <p>The application can generate account statements, contribution records and research-demo family records. They are called records, not certificates, and they carry no stamp and no signature. These documents are produced from the activity recorded by the application and they are part of the Civic Legacy project submitted to the Pi Next Hackathon 2026 competition. They are demonstration records: they must not be relied on, and must not be kept, as true legal documents. A document issued in the Testnet application is marked "not an official document"; a document issued in the Mainnet application is marked "not an official or legal document". It is not a legal title, a security, a will, a government-issued document or proof of ownership, and any real rights depend on separate agreements and on the laws of each country. Documents are built in your own device and are not stored by us; if you download or print one, you keep that copy. A project may declare a term; the application promises no refund and no return at the end of any term.</p>
+
+  <h2>10. Changes to this policy</h2>
+  <p>We may update this policy when the application changes. The "Last updated" date above shows the latest version.</p>
+</article>
+
+<article id="terms">
+  <h1>Terms of Service</h1>
+  <p class="meta">Last updated: 25 December 2026</p>
+
+  <h2>1. Acceptance</h2>
+  <p>By using Civic Legacy you agree to these Terms. If you do not agree, please do not use the application.</p>
+
+  <h2>2. Mainnet, Testnet and Demo</h2>
+  <ul>
+    <li><strong>Pi Mainnet (Live)</strong> is available only on the official application. Authentication and payments there use real Pi.</li>
+    <li><strong>Pi Testnet</strong> is a separate test application with its own server. It uses <strong>test-Pi, which has no real value</strong>, and is used to test contributions and outgoing App-to-User payouts. Test-Pi payouts are sent only by the operator.</li>
+    <li><strong>Web Demo Mode</strong> is a simulation for demonstration. Demo contributions, simulated rewards, simulated returns, withdrawals and ledger entries are <strong>not real Pi</strong>, move no money and have no value.</li>
+  </ul>
+
+  <h2>3. Fixed contribution amounts and funding caps</h2>
+  <ul>
+    <li>Every civic project has its own <strong>fixed contribution amount</strong>. You cannot choose a different amount, and the server rejects payments that do not match.</li>
+    <li>Every project has a funding target and a <strong>per-citizen equity cap</strong>. Contributions beyond the cap, or beyond 100% of the target, are not accepted. When the remaining funding is smaller than the fixed amount, the project closes to new contributions.</li>
+    <li>A project whose fixed contribution has not been configured is closed to contributions.</li>
+  </ul>
+
+  <h2>4. Payment verification</h2>
+  <p>A contribution is recorded as successful only after the payment server confirms its completion with the Pi Platform. If approval or completion fails, no contribution is recorded. Please do not pay again until a failed or pending payment has been checked.</p>
+
+  <h2>5. Refunds and cancellations</h2>
+  <p>A payment you cancel in Pi Wallet before it is approved is not charged. Completed Pi blockchain transactions are generally irreversible. The application does not currently include an automatic refund feature; any refund would be handled case by case under the rules of the relevant project and applicable law.</p>
+
+  <h2>6. Project risks and no guaranteed returns</h2>
+  <p>Infrastructure projects can be delayed, partly funded, changed or cancelled. The application shows no yield figures and <strong>promises no return, no income and no inheritance. Returns can be zero.</strong> Any sharing of project revenue shown in the application is a simulation and would need separate review. Pi Network does not guarantee dividends or investment returns. Only contribute what you can afford to lose.</p>
+
+  <h2>7. Daily check-in rewards and withdrawals</h2>
+  <p>Daily check-in amounts on Mainnet are estimates and are not paid automatically. Outgoing App-to-User payments are sent only by the operator from the app wallet, with a per-payment and a daily limit; to receive one you must first tap <strong>Allow payouts to my wallet</strong>. On the Testnet application these payments are test-Pi with no real value. No automatic yield or dividend is paid. Demo rewards are simulated.</p>
+
+  <h2>8. No employment promise</h2>
+  <p>The recruitment noticeboard is sample content. No priority, shortlist, job, role or contract is promised.</p>
+
+  <h2>9. Family records (research demo)</h2>
+  <p>On Testnet and in Demo only, you can type a name, a relationship and a percentage (total at most 100%) to study how a family split could look. This is not a will, creates no inheritance and gives no right to any income or return. It is hidden on Mainnet. The application does not replace legal advice.</p>
+
+  <h2>10. Governance and voting</h2>
+  <p>Each Pioneer may vote once on each budget line, and voting requires a connected account. Voting results in the application guide how a project is routed in the application; they do not by themselves create a legal decision of any government.</p>
+
+  <h2>11. What the application does not claim</h2>
+  <ul>
+    <li>The application does not by itself grant legally recognized ownership of public infrastructure; any such rights depend on separate agreements and applicable law.</li>
+    <li>Completing Pi authentication does not mean you are legally KYC-verified.</li>
+    <li>Pi Network does not officially endorse or guarantee this project unless documented evidence is published.</li>
+    <li>No government approval, licence or partnership is implied unless it is separately published.</li>
+    <li>Statements and records are demonstration records of the Pi Next Hackathon 2026 competition project; they are not legal documents and must not be relied on or kept as true documents.</li>
+  </ul>
+
+  <h2>12. Acceptable use</h2>
+  <p>Do not attempt to manipulate amounts, votes or identities, interfere with the payment server, or use the application unlawfully. We may restrict access to protect other users.</p>
+
+  <h2>13. Legal and regulatory requirements</h2>
+  <p>You are responsible for following the laws that apply to you, including rules about taxes, digital assets and public-finance participation in your country. We may change or suspend features to comply with law or Pi Network requirements.</p>
+
+  <h2>14. Limitation of responsibility</h2>
+  <p>To the extent allowed by law, the operator is not responsible for losses resulting from project outcomes, Pi Network or blockchain events, third-party service outages or your own actions. Nothing here limits rights you have under mandatory law.</p>
+
+  <h2>15. Contact and changes</h2>
+  <p>Questions: contact Ismaël Dusengimana (@duseismael) through the Pi Network app. We may update these Terms; continued use after an update means you accept the new version.</p>
+</article>
+
+</main>
+<footer>&copy; 2026 Civic Legacy — Founder: Ismaël Dusengimana (@duseismael)</footer>
+</body>
+</html>
