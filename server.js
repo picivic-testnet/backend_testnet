@@ -2343,6 +2343,7 @@ function trackerProject(project) {
 
   return Object.assign(govProjectView(project), {
     rejectReason: undefined,
+    funding: fundingInfo(project),
     org: org
       ? {
           name: org.name,
@@ -2367,6 +2368,54 @@ function readProjectTerms(body) {
   if (maxCap > target * 0.25 + 1e-9) return { error: 'Maximum per person cannot be more than 25% of the target.' };
 
   return { target: r7(target), minStake: r7(minStake), maxCap: r7(maxCap) };
+}
+
+/*
+  FUNDING (3C): an approved government project becomes payable only when the platform admin
+  opens funding. It then joins the SAME payment catalog the payment checks already use
+  (target, minimum, maximum per person (<= 25% of target), 100% lock). Closing funding or
+  suspending the organisation stops new contributions at once. Real contributions are still
+  gated by the Mainnet master switch (MAINNET_CONTRIBUTIONS_ENABLED) and by the database check.
+*/
+function syncGovCatalog() {
+  for (const project of govProjects.values()) {
+    const org = govOrgs.get(project.orgId);
+    const shouldBeOpen =
+      project.funding === 'open' && project.status === 'approved' && org && org.status === 'active';
+    let entry = projectCatalog.get(project.id);
+
+    if (!entry && shouldBeOpen) {
+      entry = normalizeProject({
+        id: project.id, target: project.target, raised: 0,
+        minStake: project.minStake, maxCap: project.maxCap, status: 'FUNDING'
+      });
+      if (!entry) continue;
+      entry.gov = true;
+      entry.baseRaised = 0;
+      projectCatalog.set(entry.id, entry);
+    }
+
+    if (!entry || !entry.gov) continue;
+
+    if (entry.raised >= entry.target - 1e-9) entry.status = 'OPERATIONAL';
+    else entry.status = shouldBeOpen ? 'FUNDING' : 'CLOSED';
+  }
+}
+
+function fundingInfo(project) {
+  const entry = projectCatalog.get(project.id);
+  let state = 'none';
+
+  if (entry && entry.gov) {
+    state = entry.status === 'FUNDING' ? 'open' : entry.status === 'OPERATIONAL' ? 'full' : 'closed';
+  }
+
+  return {
+    state,
+    raised: entry && entry.gov ? entry.raised : 0,
+    target: project.target,
+    acceptingNow: state === 'open' && CONTRIBUTIONS_ENABLED && paymentsStorageReady()
+  };
 }
 
 /* ---- PUBLIC: the project tracker (free to view, no sign-in) ---- */
@@ -2491,6 +2540,7 @@ app.post('/api/gov/project', async (req, res) => {
     minStake: terms.minStake,
     maxCap: terms.maxCap,
     status: 'draft',
+    funding: 'closed',
     rejectReason: '',
     milestones: [],
     spending: [],
@@ -2601,7 +2651,7 @@ app.post('/api/gov/spending', async (req, res) => {
 function adminGovList() {
   return {
     orgs: Array.from(govOrgs.values()),
-    projects: Array.from(govProjects.values()).map(project => Object.assign(govProjectView(project), { orgId: project.orgId })),
+    projects: Array.from(govProjects.values()).map(project => Object.assign(govProjectView(project), { orgId: project.orgId, funding: fundingInfo(project), fundingFlag: project.funding || 'closed' })),
     changes: Array.from(changeLog.values()).sort((a, b) => b.seq - a.seq).slice(0, 100)
   };
 }
@@ -2659,6 +2709,7 @@ app.post('/api/admin/gov', async (req, res) => {
     const before = plainCopy(org);
     org.status = action === 'suspend' ? 'suspended' : 'active';
     org.statusReason = cleanText(body.reason, 200);
+    syncGovCatalog();
     recordChange(actor, 'org_' + action, 'org', org.id, before, org);
     return res.status(200).json({ org });
   }
@@ -2700,6 +2751,24 @@ app.post('/api/admin/gov', async (req, res) => {
     project.updatedAt = Date.now();
     recordChange(actor, action, 'project', project.id, before, govProjectView(project));
     return res.status(200).json({ project: govProjectView(project) });
+  }
+
+  if (action === 'open_funding' || action === 'close_funding') {
+    const project = govProjects.get(String(body.projectId || ''));
+    if (!project) return res.status(404).json({ error: 'Project not found.' });
+    const owner = govOrgs.get(project.orgId);
+    if (action === 'open_funding' && (project.status !== 'approved' || !owner || owner.status !== 'active')) {
+      return res.status(409).json({ error: 'Only an approved project of an active organisation can open funding.' });
+    }
+    const before = govProjectView(project);
+    before.funding = project.funding || 'closed';
+    project.funding = action === 'open_funding' ? 'open' : 'closed';
+    project.updatedAt = Date.now();
+    syncGovCatalog();
+    const after = govProjectView(project);
+    after.funding = project.funding;
+    recordChange(actor, action, 'project', project.id, before, after);
+    return res.status(200).json({ project: govProjectView(project), funding: fundingInfo(project) });
   }
 
   if (action === 'verify_spending') {
@@ -3050,6 +3119,7 @@ async function startPersistence() {
     if (await dbInit()) {
       try {
         await dbLoad();
+        syncGovCatalog();
         restoreProjectTotals();
         dbState.loaded = true;
       } catch (error) {
@@ -3123,6 +3193,7 @@ module.exports = {
   activityLog,
   requestPayout,
   finishPayment,
+  syncGovCatalog,
   govOrgs,
   govProjects,
   changeLog,
