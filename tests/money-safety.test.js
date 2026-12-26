@@ -50,8 +50,7 @@ const admin = body => post('/api/admin/gov', 'admin', body);
 const funding = async id => (await t.call('GET', '/api/tracker')).body.projects.find(p => p.id === id).funding;
 
 async function openProject() {
-  const unique = 'M' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  const orgId = (await admin({ action: 'create_org', name: unique, country: 'Rwanda' })).body.org.id;
+  const orgId = (await admin({ action: 'create_org', name: 'M' + Math.random(), country: 'Rwanda' })).body.org.id;
   await admin({ action: 'add_member', orgId, username: 'user_s' + orgId, role: 'staff' });
   await admin({ action: 'add_member', orgId, username: 'user_g' + orgId, role: 'admin' });
   await admin({ action: 'record_agreement', orgId, agreementRef: 'A', signedOn: '2027-01-01' });

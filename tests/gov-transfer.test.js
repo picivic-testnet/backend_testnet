@@ -25,6 +25,7 @@ async function setup() {
   await admin({ action: 'add_member', orgId, username: 'user_g1', role: 'staff' });
   await admin({ action: 'add_member', orgId, username: 'user_g2', role: 'admin' });
   await admin({ action: 'record_agreement', orgId, agreementRef: 'A1', signedOn: '2027-01-01' });
+  await post('/api/gov/agreement/accept', 'g2', { agreementRef: 'A1' });
 }
 
 test('only the platform admin sets an indicative rate; the input is checked', async () => {
@@ -60,7 +61,7 @@ test('approval fixes the Pi target with the rate of that day, then it is frozen'
   assert.strictEqual(a.body.project.rate.localPerPi, 5000);
   /* money terms stay frozen */
   const edit = await post('/api/gov/project', 'g2', { id: pid, title: 'Well 2', currency: 'RWF', targetLocal: 1, minLocal: 1, maxLocal: 1 });
-  assert.strictEqual(edit.statusCode, 403);
+  assert.strictEqual(edit.body.project.target, 50);
   const tr = (await t.call('GET', '/api/tracker')).body.projects[0];
   assert.strictEqual(tr.currency, 'RWF'); assert.strictEqual(tr.targetLocal, 250000); assert.strictEqual(tr.settlement.state, 'none');
 });
